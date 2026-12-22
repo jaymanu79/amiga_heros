@@ -284,10 +284,33 @@ for acc in (0, 1):
         for y in range(8): fnt += bytes([0, g[y]]) if acc else bytes([g[y], 0])
 def enc8(s): return bytes(code8(c) for c in s) + b'\xff'
 STR = {'fr': ['START  Nouvelle partie', 'L Charger   SELECT English', 'MENU', 'Reprendre', 'Sauver', 'Charger', 'Vie au maximum',
-              'Langue : Français', 'Retour au titre', 'vide', 'Sauvegardé !', 'Chargé !', 'Aucune sauvegarde', 'Vie au maximum !', 'HEROS  -  version SNES'],
+              'Langue : Français', 'Retour au titre', 'vide', 'Sauvegardé !', 'Chargé !', 'Aucune sauvegarde', 'Vie au maximum !', 'HEROS  -  version SNES',
+              'Carte', 'CARTE', 'Nord en haut', 'Plan du temple', 'Un bouton : retour'],
        'en': ['START  New game', 'L Load      SELECT Français', 'MENU', 'Resume', 'Save', 'Load', 'Maximum life',
-              'Language: English', 'Back to title', 'empty', 'Saved!', 'Loaded!', 'No save', 'Maximum life!', 'HEROS  -  SNES version']}
+              'Language: English', 'Back to title', 'empty', 'Saved!', 'Loaded!', 'No save', 'Maximum life!', 'HEROS  -  SNES version',
+              'Map', 'MAP', 'North is up', 'Temple plan', 'Any button: back']}
 NSTR = len(STR['fr'])
+# ---- carte : zones (page 1 : monde, page 2 : temple) -> entrees de 12 octets [adresse BG3 (mot), caracteres, $FF]
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'amiga', 'outils'))
+import mapdata as MD
+Z2EN = ['Fall', 'Fresco', 'Rubble', 'Stairs', 'Secret', 'Gallery']
+def mapent(lang):
+    out = b''
+    for i, (k, l, r, c) in enumerate(MD.ZONES):
+        lab = l if lang == 'fr' else MD.EN_LABELS[i]
+        out += struct.pack('<H', (8 + r) * 32 + 1 + c * 5) + (enc8(lab) + b'\xff' * 12)[:10]
+    for i, (k, l, r, c) in enumerate(MD.ZONES2):
+        lab = l if lang == 'fr' else Z2EN[i]
+        out += struct.pack('<H', (19 + r // 2) * 32 + 1 + c * 9) + (enc8(lab) + b'\xff' * 12)[:10]
+    return out
+NZ = len(MD.ZONES) + len(MD.ZONES2)
+z1 = {}; z2 = {}
+for i, (k, *_r) in enumerate(MD.ZONES):
+    for n in MD.SCENES.get(k, []): z1[n] = i
+for i, (k, *_r) in enumerate(MD.ZONES2):
+    for n in MD.SCENES2.get(k, []): z2[n] = len(MD.ZONES) + i; z1[n] = 24
+sczone = b''.join(bytes([z1.get(LAB[i].split('#')[0], 255), z2.get(LAB[i].split('#')[0], 255)]) for i in range(NS))
+print('scenes sur la carte', sum(1 for i in range(NS) if sczone[2*i] != 255), '/', NS)
 scname = b''.join((enc8(LAB[i].split('#')[0])[:-1] + bytes(code8(' ') for _ in range(4)))[:4] for i in range(NS)) + b''.join(enc8(n)[:-1] for n in ('TIN1', 'TIN2', 'TIN3', 'TIN4'))
 
 # ------------------------------------------------------------------ emission : banques
@@ -338,6 +361,7 @@ add('T_DECOR', b''.join(struct.pack('<HBB', a, b, 0) for b, a in dec_addr))
 rb_base = T0 + len(tab) + NR * 2
 add('T_ROUT', b''.join(struct.pack('<H', rb_base + o) for o in roffs)); add('T_ROUTB', bytes(rblob))
 add('T_SCNAME', scname)
+add('T_SCZONE', sczone); add('T_MAPFR', mapent('fr')); add('T_MAPEN', mapent('en'))
 for lang, nm in (('fr', 'T_STRFR'), ('en', 'T_STREN')):
     base = T0 + len(tab) + NSTR * 2; blob = b''; offs = []
     for s in STR[lang]: offs.append(base + len(blob)); blob += enc8(s)
@@ -348,7 +372,7 @@ open(os.path.join(OUT, 'tab0.bin'), 'wb').write(tab)
 def bk(name, ba):
     defs[name + '_B'] = ba[0]; defs[name + '_A'] = ba[1]
 bk('TITLE', ttl_addr); bk('SPR', spr_addr); bk('FNT', fnt_addr)
-defs['NSC'] = NSC; defs['NS'] = NS; defs['NSTR'] = NSTR
+defs['NZ'] = NZ; defs['NSC'] = NSC; defs['NS'] = NS; defs['NSTR'] = NSTR
 defs['TC1'] = 1
 for b, data in banks.items(): open(os.path.join(OUT, 'bank%02d.bin' % b), 'wb').write(bytes(data) + bytes(0x8000 - len(data)))
 rom_banks = 64 if nbanks_total <= 64 else 128

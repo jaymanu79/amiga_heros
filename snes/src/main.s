@@ -2199,6 +2199,8 @@ BuildLine:
     BEQ @s3
     CMP #10
     BEQ @s4
+    CMP #11
+    BEQ @s5
     LDA #8
     BRA @sg
 @s0:
@@ -2215,6 +2217,9 @@ BuildLine:
     BRA @sg
 @s4:
     LDA #7
+    BRA @sg
+@s5:
+    LDA #15
 @sg:
     JSR GetStr
     LDY #0
@@ -2382,7 +2387,7 @@ DrawMenuAll:
     JSR DrawItem
     PLX
     INX
-    CPX #12
+    CPX #13
     BNE @i
     RTS
 
@@ -2443,7 +2448,7 @@ MenuLoop:
     LDA MSEL
     PHA
     BNE @dec
-    LDA #11
+    LDA #12
     BRA @st
 @dec:
     DEC A
@@ -2459,7 +2464,7 @@ MenuLoop:
     LDA MSEL
     PHA
     INC A
-    CMP #12
+    CMP #13
     BCC @st
     LDA #0
     BRA @st
@@ -2567,7 +2572,153 @@ MenuAction:
     JSR DrawMenuAll
     JMP MenuBack
 @n4:
+    CMP #11
+    BNE @n5
+    LDA MCTX
+    BNE @n6
+    JSR MapScreen
+@n6:
+    JMP MenuBack
+@n5:
     JMP TitleStart
+
+; ---------------------------------------------------------------------------
+; ecran Carte (depuis le menu) : zones de T_MAPxx, zone courante en inverse
+; comme PutStr mais palette 1 (jaune vif) : zone courante de la carte
+PutStrH:
+    .ACCU 8
+    A16
+    LDA T5
+    STA $2116
+    A8
+    LDA #$80
+    STA $2115
+    LDY #0
+@l:
+    LDA (T4),Y
+    CMP #$FF
+    BEQ @d
+    STA $2118
+    LDA #$24
+    STA $2119
+    INY
+    BRA @l
+@d:
+    RTS
+
+MapScreen:
+    .ACCU 8
+    JSR ClearBG3
+    LDA #4
+    STA $2121
+    STZ $2122
+    STZ $2122
+    LDY #3
+@pal:
+    LDA #$FF
+    STA $2122
+    LDA #$03
+    STA $2122
+    DEY
+    BNE @pal
+    LDA #17
+    JSR GetStr
+    A16
+    LDA #(23*32 + 1 + $7000)
+    STA T5
+    STZ T6
+    A8
+    JSR PutStr
+    LDA #18
+    JSR GetStr
+    A16
+    LDA #(19*32 + 1 + $7000)
+    STA T5
+    STZ T6
+    A8
+    JSR PutStr
+    A16
+    LDA SC
+    ASL
+    TAX
+    A8
+    LDA T_SCZONE,X
+    STA T0
+    LDA T_SCZONE+1,X
+    STA T1
+    STZ CNT
+@z:
+    A16
+    LDA CNT
+    AND #$00FF
+    STA T2
+    ASL
+    ASL
+    STA T3
+    LDA T2
+    ASL
+    ASL
+    ASL
+    CLC
+    ADC T3
+    TAX
+    A8
+    LDA LANG
+    BNE @en
+    A16
+    LDA T_MAPFR,X
+    CLC
+    ADC #$7000
+    STA T5
+    TXA
+    CLC
+    ADC #(T_MAPFR + 2)
+    STA T4
+    BRA @go
+@en:
+    .ACCU 8
+    A16
+    LDA T_MAPEN,X
+    CLC
+    ADC #$7000
+    STA T5
+    TXA
+    CLC
+    ADC #(T_MAPEN + 2)
+    STA T4
+@go:
+    A8
+    STZ T6
+    LDA CNT
+    CMP T0
+    BEQ @h
+    CMP T1
+    BNE @n
+@h:
+    JSR PutStrH
+    BRA @nx
+@n:
+    JSR PutStr
+@nx:
+    INC CNT
+    LDA CNT
+    CMP #NZ
+    BNE @z
+    LDA #19
+    JSR ShowMsg
+    LDA #$0F
+    STA $2100
+@w:
+    JSR Frame
+    A16
+    LDA JNEW
+    A8
+    BEQ @w
+    LDA #$80
+    STA $2100
+    JSR ClearBG3
+    JSR DrawMenuAll
+    RTS
 
 
 MenuBack:
