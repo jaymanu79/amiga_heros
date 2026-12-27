@@ -1,7 +1,7 @@
 # HEROS sur Super Nintendo
 
 Le jeu **complet** (212 scènes, textes FR + EN, 32 musiques, 4 sauvegardes) en ROM SNES :
-`heros_snes.sfc` (LoROM 2 Mo, SRAM 8 Ko à batterie). Testé dans snes9x ; **pas encore sur console réelle**.
+`heros_snes.sfc` (LoROM 2 Mo, SRAM 8 Ko à batterie). Testé dans snes9x **et sur une vraie Super Nintendo PAL (EverDrive), du début à la fin du jeu**.
 
 ![aperçu](apercu.png)
 
