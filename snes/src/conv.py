@@ -143,7 +143,8 @@ print('tuiles uniques', len(pool_list), '-> %d Ko' % (len(pool_list) * 16 // 102
 # ------------------------------------------------------------------ decors (4bpp 256x64) + cartes
 decor_blobs = []
 for d in range(39):
-    src = Image.open(os.path.join(IMG, 'decor%d.png' % d)).convert('RGB').crop((0, 0, 608, 152)).resize((256, 64), Image.LANCZOS)
+    box = (100, 92, 500, 192) if d == 37 else (0, 0, 608, 152)   # d37 = fresque de TT20 : cadrage sur la fresque entiere
+    src = Image.open(os.path.join(IMG, 'decor%d.png' % d)).convert('RGB').crop(box).resize((256, 64), Image.LANCZOS)
     q = src.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
     pal = q.getpalette()[:45]; px = np.array(q, np.uint8) + 1
     cols = [(pal[3 * i], pal[3 * i + 1], pal[3 * i + 2]) for i in range(15)]

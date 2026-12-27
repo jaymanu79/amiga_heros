@@ -29,7 +29,7 @@ Le HUD (haut de l'écran) montre les objets portés, la vie et l'or.
 * Décors : les textures des scènes, réduites à 16 couleurs (le panneau de texte est translucide, par calcul de couleur du PPU).
   Écran-titre : le dragon.
 * Adapté : les pages d'introduction TIN1-4 (la page « règle du jeu » parle de la manette).
-* **Pas repris** : l’écran de triche, l'option son, la fresque de la scène TT20 (le décor est une simple texture).
+* **Pas repris** : l’écran de triche, l'option son.
 
 ## Reconstruire
 
